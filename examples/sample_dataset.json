@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "question": "What retry policy should indexing jobs use?",
+      "expected_document_ids": ["runbook-indexing"],
+      "retrieved_documents": [
+        {
+          "document_id": "runbook-indexing",
+          "text": "Indexing jobs use exponential backoff and move to a dead-letter queue after repeated provider failures."
+        },
+        {
+          "document_id": "architecture-overview",
+          "text": "The platform separates upload handling from asynchronous indexing."
+        }
+      ],
+      "answer": "Indexing jobs use exponential backoff and dead-letter handling after repeated provider failures.",
+      "cited_document_ids": ["runbook-indexing"]
+    },
+    {
+      "question": "How are tenant permissions enforced?",
+      "expected_document_ids": ["security-model"],
+      "retrieved_documents": [
+        {
+          "document_id": "architecture-overview",
+          "text": "The API coordinates retrieval and answer generation."
+        },
+        {
+          "document_id": "security-model",
+          "text": "Every document query is scoped by tenant and role before retrieval is executed."
+        }
+      ],
+      "answer": "Document queries are scoped by tenant and role before retrieval.",
+      "cited_document_ids": ["security-model"]
+    },
+    {
+      "question": "What database stores vectors?",
+      "expected_document_ids": ["storage-decision"],
+      "retrieved_documents": [
+        {
+          "document_id": "security-model",
+          "text": "Tenant isolation is enforced at API and persistence layers."
+        }
+      ],
+      "answer": "The answer is not available from the retrieved context.",
+      "cited_document_ids": []
+    }
+  ]
+}
+
