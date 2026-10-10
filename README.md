@@ -1,80 +1,86 @@
-# RAG Evaluation Lab
+# rag-evaluation-lab
 
-RAG Evaluation Lab is an AI engineering showcase for measuring retrieval-augmented generation quality. It focuses on evaluation design, dataset structure, retrieval metrics, answer faithfulness checks, and repeatable experiments.
+A small, dependency-free Python harness for scoring retrieval-augmented generation (RAG) output. You give it a JSON file of questions, the documents your retriever returned, the generated answer, and the documents the answer cited. It prints retrieval and answer metrics as JSON.
 
-This repository complements product AI projects by showing how to evaluate whether a RAG system is actually useful, grounded, and improving over time.
+## Why
 
-## What This Shows
+When you change a chunking strategy, an embedding model, or a prompt, you need a quick, repeatable number that tells you whether retrieval and citations got better or worse. This harness is model-agnostic: it scores logged outputs, so it works with any retriever or LLM and can run in CI without API keys.
 
-- Practical AI/ML evaluation workflow for RAG systems
-- Retrieval metrics such as recall@k and mean reciprocal rank
-- Answer quality checks for citation coverage and groundedness
-- Dataset-first experiment design
-- CLI-based repeatable evaluations for CI
-- Clear separation between examples, metrics, reports, and adapters
+## What it measures
 
-## Why This Matters
+| Metric | How it is computed |
+| --- | --- |
+| `recall_at_3` | Share of expected document IDs found in the top 3 retrieved documents, averaged over cases |
+| `mean_reciprocal_rank` | 1 / rank of the first expected document (0 if none), averaged |
+| `citation_coverage` | Share of cases where the answer cites at least one expected document |
+| `grounded_answer_rate` | Share of cases where at least 35% of the answer's longer words (6+ characters) appear in the cited documents' text |
 
-Building an AI feature is not enough. Senior AI/product engineers need to answer:
+## Run it
 
-- Did retrieval find the right evidence?
-- Did the generated answer use that evidence?
-- Are regressions visible before deployment?
-- Which documents, queries, or domains are failing?
-- Can we compare model or embedding changes objectively?
-
-## Quick Start
+Requires Python 3.11+.
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
+
 python -m rag_eval_lab evaluate examples/sample_dataset.json
+# or, after install: rag-eval evaluate examples/sample_dataset.json
 pytest
 ```
 
-On macOS or Linux, activate with:
-
-```bash
-source .venv/bin/activate
-```
-
-## Example Output
+Output for the bundled sample dataset:
 
 ```json
 {
   "questions": 3,
-  "recall_at_3": 0.67,
+  "recall_at_3": 0.6667,
   "mean_reciprocal_rank": 0.5,
-  "citation_coverage": 0.67,
-  "grounded_answer_rate": 0.67
+  "citation_coverage": 0.6667,
+  "grounded_answer_rate": 0.6667
 }
 ```
 
-## Repository Layout
+## Dataset format
+
+```json
+{
+  "cases": [
+    {
+      "question": "What retry policy should indexing jobs use?",
+      "expected_document_ids": ["runbook-indexing"],
+      "retrieved_documents": [{ "document_id": "runbook-indexing", "text": "..." }],
+      "answer": "Indexing jobs use exponential backoff ...",
+      "cited_document_ids": ["runbook-indexing"]
+    }
+  ]
+}
+```
+
+See `examples/sample_dataset.json` and `docs/evaluation-strategy.md`.
+
+## Layout
 
 ```text
 src/rag_eval_lab/
-  cli.py          command-line evaluation entrypoint
-  dataset.py      dataset schema and loading
-  metrics.py      retrieval and answer quality metrics
-  report.py       report aggregation
-examples/
-  sample_dataset.json
-docs/
-  evaluation-strategy.md
-tests/
+  dataset.py   JSON loading into typed dataclasses
+  metrics.py   recall@k, reciprocal rank, citation coverage, groundedness
+  report.py    aggregates per-case metrics into one report
+  cli.py       `evaluate` command
+tests/         unit tests for metrics, report and CLI
 ```
 
-## Roadmap
+## Stack
 
-- [x] Dataset schema
-- [x] Retrieval metrics
-- [x] Citation and groundedness checks
-- [x] CLI evaluation command
-- [x] Unit tests
-- [ ] HTML report generation
-- [ ] LLM-as-judge adapter with strict prompt templates
-- [ ] Experiment comparison command
-- [ ] GitHub Actions report artifact upload
+Python 3.11+, standard library only, pytest, GitHub Actions.
 
+## Limitations
+
+- Groundedness is a lexical word-overlap heuristic, not semantic entailment. It can be fooled by paraphrase or by copying text without meaning.
+- `k` is fixed at 3 in the report.
+- It scores outputs you already have; it does not run a retriever or an LLM.
+- No per-case breakdown, run comparison, or LLM-as-judge yet.
+
+## License
+
+MIT
